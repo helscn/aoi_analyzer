@@ -16,10 +16,10 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QIcon, QImage, QKeySequence, QLinearGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QGridLayout,
-    QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QSizePolicy, QSpacerItem, QStatusBar, QToolBar,
-    QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame,
+    QGridLayout, QHBoxLayout, QLabel, QLineEdit,
+    QMainWindow, QSizePolicy, QSpacerItem, QStatusBar,
+    QToolBar, QVBoxLayout, QWidget)
 
 from pyqtgraph import PlotWidget
 
@@ -27,7 +27,7 @@ class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
-        MainWindow.resize(800, 600)
+        MainWindow.resize(1113, 765)
         self.actionOpen = QAction(MainWindow)
         self.actionOpen.setObjectName(u"actionOpen")
         self.actionOpen.setMenuRole(QAction.NoRole)
@@ -42,6 +42,7 @@ class Ui_MainWindow(object):
         self.label_47 = QLabel(self.centralwidget)
         self.label_47.setObjectName(u"label_47")
         self.label_47.setMaximumSize(QSize(16777215, 25))
+        self.label_47.setStyleSheet(u"font: 700 10pt \"Microsoft YaHei UI\";")
 
         self.verticalLayout_3.addWidget(self.label_47)
 
@@ -236,27 +237,69 @@ class Ui_MainWindow(object):
         self.verticalLayout_4.setObjectName(u"verticalLayout_4")
         self.horizontalLayout_3 = QHBoxLayout()
         self.horizontalLayout_3.setObjectName(u"horizontalLayout_3")
-        self.chkShowAll = QCheckBox(self.centralwidget)
-        self.chkShowAll.setObjectName(u"chkShowAll")
-        self.chkShowAll.setMaximumSize(QSize(16777215, 28))
+        self.label_2 = QLabel(self.centralwidget)
+        self.label_2.setObjectName(u"label_2")
+        self.label_2.setStyleSheet(u"font: 700 10pt \"Microsoft YaHei UI\";")
 
-        self.horizontalLayout_3.addWidget(self.chkShowAll)
+        self.horizontalLayout_3.addWidget(self.label_2)
 
-        self.checkShowDefect = QCheckBox(self.centralwidget)
-        self.checkShowDefect.setObjectName(u"checkShowDefect")
-        self.checkShowDefect.setMaximumSize(QSize(16777215, 28))
+        self.defectHoleOffset = QCheckBox(self.centralwidget)
+        self.defectHoleOffset.setObjectName(u"defectHoleOffset")
+        self.defectHoleOffset.setMaximumSize(QSize(16777215, 28))
+        self.defectHoleOffset.setChecked(True)
 
-        self.horizontalLayout_3.addWidget(self.checkShowDefect)
+        self.horizontalLayout_3.addWidget(self.defectHoleOffset)
 
-        self.chkShowBias = QCheckBox(self.centralwidget)
-        self.chkShowBias.setObjectName(u"chkShowBias")
-        self.chkShowBias.setMaximumSize(QSize(16777215, 28))
+        self.defectLackDrl = QCheckBox(self.centralwidget)
+        self.defectLackDrl.setObjectName(u"defectLackDrl")
+        self.defectLackDrl.setMaximumSize(QSize(16777215, 28))
+        self.defectLackDrl.setChecked(True)
 
-        self.horizontalLayout_3.addWidget(self.chkShowBias)
+        self.horizontalLayout_3.addWidget(self.defectLackDrl)
+
+        self.defectLackBd = QCheckBox(self.centralwidget)
+        self.defectLackBd.setObjectName(u"defectLackBd")
+        self.defectLackBd.setMaximumSize(QSize(16777215, 28))
+        self.defectLackBd.setChecked(True)
+
+        self.horizontalLayout_3.addWidget(self.defectLackBd)
+
+        self.defectDrlSize = QCheckBox(self.centralwidget)
+        self.defectDrlSize.setObjectName(u"defectDrlSize")
+        self.defectDrlSize.setChecked(True)
+
+        self.horizontalLayout_3.addWidget(self.defectDrlSize)
+
+        self.defectBdSize = QCheckBox(self.centralwidget)
+        self.defectBdSize.setObjectName(u"defectBdSize")
+        self.defectBdSize.setChecked(True)
+
+        self.horizontalLayout_3.addWidget(self.defectBdSize)
+
+        self.defectMinRing = QCheckBox(self.centralwidget)
+        self.defectMinRing.setObjectName(u"defectMinRing")
+        self.defectMinRing.setChecked(True)
+
+        self.horizontalLayout_3.addWidget(self.defectMinRing)
 
         self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Expanding, QSizePolicy.Minimum)
 
         self.horizontalLayout_3.addItem(self.horizontalSpacer)
+
+        self.label = QLabel(self.centralwidget)
+        self.label.setObjectName(u"label")
+        self.label.setStyleSheet(u"font: 700 10pt \"Microsoft YaHei UI\";")
+
+        self.horizontalLayout_3.addWidget(self.label)
+
+        self.biasType = QComboBox(self.centralwidget)
+        self.biasType.addItem("")
+        self.biasType.addItem("")
+        self.biasType.addItem("")
+        self.biasType.setObjectName(u"biasType")
+        self.biasType.setMinimumSize(QSize(100, 0))
+
+        self.horizontalLayout_3.addWidget(self.biasType)
 
 
         self.verticalLayout_4.addLayout(self.horizontalLayout_3)
@@ -295,6 +338,9 @@ class Ui_MainWindow(object):
 
         self.retranslateUi(MainWindow)
 
+        self.biasType.setCurrentIndex(2)
+
+
         QMetaObject.connectSlotsByName(MainWindow)
     # setupUi
 
@@ -304,7 +350,7 @@ class Ui_MainWindow(object):
 #if QT_CONFIG(tooltip)
         self.actionOpen.setToolTip(QCoreApplication.translate("MainWindow", u"\u8bfb\u53d6\u626b\u63cf\u6570\u636e\u5e76\u8fdb\u884c\u5206\u6790", None))
 #endif // QT_CONFIG(tooltip)
-        self.label_47.setText(QCoreApplication.translate("MainWindow", u"\u5b54\u4fe1\u606f\uff1a", None))
+        self.label_47.setText(QCoreApplication.translate("MainWindow", u"\u9009\u5b9a\u5b54\u4fe1\u606f\uff1a", None))
         self.label_31.setText(QCoreApplication.translate("MainWindow", u"\u504f\u5fc3\u503c(mil)", None))
         self.label_32.setText(QCoreApplication.translate("MainWindow", u"\u91cf\u6d4b\u901a\u5b54\u76f4\u5f84", None))
         self.label_33.setText(QCoreApplication.translate("MainWindow", u"\u901a\u5b54X\u504f\u5dee(mil)", None))
@@ -317,13 +363,22 @@ class Ui_MainWindow(object):
         self.label_40.setText(QCoreApplication.translate("MainWindow", u"\u7f3a\u9677\u7c7b\u578b", None))
         self.label_41.setText(QCoreApplication.translate("MainWindow", u"\u8bbe\u8ba1\u80cc\u94bb\u76f4\u5f84", None))
         self.label_42.setText(QCoreApplication.translate("MainWindow", u"\u91cf\u6d4b\u80cc\u94bb\u76f4\u5f84", None))
-        self.label_43.setText(QCoreApplication.translate("MainWindow", u"\u6700\u5c0f\u5b54\u73af", None))
+        self.label_43.setText(QCoreApplication.translate("MainWindow", u"\u6700\u5c0f\u5b54\u73af(mil)", None))
         self.label_44.setText(QCoreApplication.translate("MainWindow", u"\u901a\u5b54Y\u504f\u5dee(mil)", None))
         self.label_45.setText(QCoreApplication.translate("MainWindow", u"\u80cc\u94bbY\u504f\u5dee(mil)", None))
         self.label_46.setText("")
-        self.chkShowAll.setText(QCoreApplication.translate("MainWindow", u"\u663e\u793a\u6240\u6709\u5b54", None))
-        self.checkShowDefect.setText(QCoreApplication.translate("MainWindow", u"\u663e\u793a\u7f3a\u9677\u5b54", None))
-        self.chkShowBias.setText(QCoreApplication.translate("MainWindow", u"\u663e\u793a\u504f\u5dee\u7ebf", None))
+        self.label_2.setText(QCoreApplication.translate("MainWindow", u"\u7f3a\u9677\u663e\u793a\uff1a", None))
+        self.defectHoleOffset.setText(QCoreApplication.translate("MainWindow", u"\u504f\u5fc3", None))
+        self.defectLackDrl.setText(QCoreApplication.translate("MainWindow", u"\u6f0f\u901a\u5b54", None))
+        self.defectLackBd.setText(QCoreApplication.translate("MainWindow", u"\u6f0f\u80cc\u94bb", None))
+        self.defectDrlSize.setText(QCoreApplication.translate("MainWindow", u"\u901a\u5b54\u5b54\u5f84\u8d85\u5dee", None))
+        self.defectBdSize.setText(QCoreApplication.translate("MainWindow", u"\u80cc\u94bb\u5b54\u5f84\u8d85\u5dee", None))
+        self.defectMinRing.setText(QCoreApplication.translate("MainWindow", u"\u6700\u5c0f\u5b54\u73af", None))
+        self.label.setText(QCoreApplication.translate("MainWindow", u"\u504f\u5dee\u7ebf\u8ba1\u7b97\uff1a", None))
+        self.biasType.setItemText(0, QCoreApplication.translate("MainWindow", u"\u80cc\u94bb\u504f\u5dee", None))
+        self.biasType.setItemText(1, QCoreApplication.translate("MainWindow", u"\u901a\u5b54\u504f\u5dee", None))
+        self.biasType.setItemText(2, QCoreApplication.translate("MainWindow", u"\u80cc\u94bb-\u901a\u5b54\u504f\u5dee", None))
+
         self.toolBar.setWindowTitle(QCoreApplication.translate("MainWindow", u"toolBar", None))
     # retranslateUi
 

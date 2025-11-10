@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>800</width>
-    <height>600</height>
+    <width>1113</width>
+    <height>765</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -27,8 +27,11 @@
             <height>25</height>
            </size>
           </property>
+          <property name="styleSheet">
+           <string notr="true">font: 700 10pt &quot;Microsoft YaHei UI&quot;;</string>
+          </property>
           <property name="text">
-           <string>孔信息：</string>
+           <string>选定孔信息：</string>
           </property>
          </widget>
         </item>
@@ -161,7 +164,7 @@
           <item row="4" column="2">
            <widget class="QLabel" name="label_43">
             <property name="text">
-             <string>最小孔环</string>
+             <string>最小孔环(mil)</string>
             </property>
            </widget>
           </item>
@@ -279,20 +282,17 @@
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout_3">
           <item>
-           <widget class="QCheckBox" name="chkShowAll">
-            <property name="maximumSize">
-             <size>
-              <width>16777215</width>
-              <height>28</height>
-             </size>
+           <widget class="QLabel" name="label_2">
+            <property name="styleSheet">
+             <string notr="true">font: 700 10pt &quot;Microsoft YaHei UI&quot;;</string>
             </property>
             <property name="text">
-             <string>显示所有孔</string>
+             <string>缺陷显示：</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="checkShowDefect">
+           <widget class="QCheckBox" name="defectHoleOffset">
             <property name="maximumSize">
              <size>
               <width>16777215</width>
@@ -300,12 +300,15 @@
              </size>
             </property>
             <property name="text">
-             <string>显示缺陷孔</string>
+             <string>偏心</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="chkShowBias">
+           <widget class="QCheckBox" name="defectLackDrl">
             <property name="maximumSize">
              <size>
               <width>16777215</width>
@@ -313,7 +316,56 @@
              </size>
             </property>
             <property name="text">
-             <string>显示偏差线</string>
+             <string>漏通孔</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="defectLackBd">
+            <property name="maximumSize">
+             <size>
+              <width>16777215</width>
+              <height>28</height>
+             </size>
+            </property>
+            <property name="text">
+             <string>漏背钻</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="defectDrlSize">
+            <property name="text">
+             <string>通孔孔径超差</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="defectBdSize">
+            <property name="text">
+             <string>背钻孔径超差</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="defectMinRing">
+            <property name="text">
+             <string>最小孔环</string>
+            </property>
+            <property name="checked">
+             <bool>true</bool>
             </property>
            </widget>
           </item>
@@ -329,6 +381,44 @@
              </size>
             </property>
            </spacer>
+          </item>
+          <item>
+           <widget class="QLabel" name="label">
+            <property name="styleSheet">
+             <string notr="true">font: 700 10pt &quot;Microsoft YaHei UI&quot;;</string>
+            </property>
+            <property name="text">
+             <string>偏差线计算：</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QComboBox" name="biasType">
+            <property name="minimumSize">
+             <size>
+              <width>100</width>
+              <height>0</height>
+             </size>
+            </property>
+            <property name="currentIndex">
+             <number>2</number>
+            </property>
+            <item>
+             <property name="text">
+              <string>背钻偏差</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>通孔偏差</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>背钻-通孔偏差</string>
+             </property>
+            </item>
+           </widget>
           </item>
          </layout>
         </item>
