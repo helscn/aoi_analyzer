@@ -22,12 +22,16 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFrame,
     QToolBar, QVBoxLayout, QWidget)
 
 from pyqtgraph import PlotWidget
+import resource_rc
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
         if not MainWindow.objectName():
             MainWindow.setObjectName(u"MainWindow")
         MainWindow.resize(1113, 765)
+        icon = QIcon()
+        icon.addFile(u":/scatter.png", QSize(), QIcon.Normal, QIcon.Off)
+        MainWindow.setWindowIcon(icon)
         self.actionOpen = QAction(MainWindow)
         self.actionOpen.setObjectName(u"actionOpen")
         self.actionOpen.setMenuRole(QAction.NoRole)

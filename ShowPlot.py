@@ -102,7 +102,7 @@ class PlotWindow(QMainWindow):
         if defect_file_path:
             dir=os.path.dirname(defect_file_path)
             total_file_path=os.path.join(dir,'整板孔数据.xlsx')
-            if os.path.exists(total_file_path):
+            if os.path.isfile(total_file_path):
                 self.load_total_hole_file(total_file_path)
             else:
                 QMessageBox.critical(self, "错误", "没有找到【整板孔数据.xlsx】文件！")
@@ -176,29 +176,34 @@ class PlotWindow(QMainWindow):
         # 读取标题栏的列索引
         max_column=1
         wb = openpyxl.load_workbook(filename=file_path, read_only=True)
-        ws = wb.active
-        for col_idx, cell in enumerate(ws[1], 1):
-            for key,item in column_config.items():
-                if str(cell.value).startswith(item['pattern']):
-                    column_config[key]['idx']=col_idx
-                    if col_idx>max_column:
-                        max_column=col_idx
+        
+        try:
+            ws = wb.active
+            for col_idx, cell in enumerate(ws[1], 1):
+                for key,item in column_config.items():
+                    if str(cell.value).startswith(item['pattern']):
+                        column_config[key]['idx']=col_idx
+                        if col_idx>max_column:
+                            max_column=col_idx
 
-        # 未读取到标题栏索引时退出
-        for key,item in column_config.items():
-            if item['idx']==-1:
-                QMessageBox.critical(self, "错误", "数据文件中没有找到【{}】数据列！".format(key))
-                return {}
-            
-        # 读取缺陷数据
-        for row in ws.iter_rows(min_row=2,max_col=max_column,values_only=True):
-            drlPosX=str(row[column_config['drlPosX']['idx']-1]).strip()
-            drlPosY=str(row[column_config['drlPosY']['idx']-1]).strip()
-            defectType=str(row[column_config['defectType']['idx']-1]).strip()
-            if defectType:
-                drlPos='{},{}'.format(drlPosX,drlPosY)
-                defectsPos[drlPos]=defectType
-        wb.close()
+            # 未读取到标题栏索引时退出
+            for key,item in column_config.items():
+                if item['idx']==-1:
+                    QMessageBox.critical(self, "错误", "缺陷数据文件中没有找到【{}】数据列！".format(key))
+                    return {}
+                
+            # 读取缺陷数据
+            for row in ws.iter_rows(min_row=2,max_col=max_column,values_only=True):
+                drlPosX=str(row[column_config['drlPosX']['idx']-1]).strip()
+                drlPosY=str(row[column_config['drlPosY']['idx']-1]).strip()
+                defectType=str(row[column_config['defectType']['idx']-1]).strip()
+                if defectType:
+                    drlPos='{},{}'.format(drlPosX,drlPosY)
+                    defectsPos[drlPos]=defectType
+        except Exception as e:
+            QMessageBox.critical(self, "错误", "读取缺陷数据文时出现错误！\n{}".format(e))
+        finally:
+            wb.close()
 
         # 将缺陷数据保存到 data 中
         for point in self.data:
@@ -212,6 +217,7 @@ class PlotWindow(QMainWindow):
                         # 需要显示的缺陷点
                         self.defects[key].append(point)
                         break
+        return self.defects
 
 
     def load_total_hole_file(self,file_path):
@@ -224,31 +230,35 @@ class PlotWindow(QMainWindow):
         self.data=[]
         max_column=1
         wb = openpyxl.load_workbook(filename=file_path, read_only=True)
-        ws = wb.active
-        for col_idx, cell in enumerate(ws[1], 1):
-            for key,item in column_config.items():
-                if str(cell.value).startswith(item['pattern']):
-                    column_config[key]['idx']=col_idx
-                    if col_idx>max_column:
-                        max_column=col_idx
+        try:
+            ws = wb.active
+            for col_idx, cell in enumerate(ws[1], 1):
+                for key,item in column_config.items():
+                    if str(cell.value).startswith(item['pattern']):
+                        column_config[key]['idx']=col_idx
+                        if col_idx>max_column:
+                            max_column=col_idx
 
-        # 未读取到标题栏索引时退出
-        for key,item in column_config.items():
-            if item['idx']==-1:
-                QMessageBox.critical(self, "错误", "数据文件中没有找到【{}】数据列！".format(key))
-                return self.data
-            
-        for row in ws.iter_rows(min_row=2,max_col=max_column,values_only=True):
-            toolNo=str(row[column_config['toolNo']['idx']-1]).strip()
-            if toolNo:
-                self.data.append(self._get_defect_data(row,column_config))
-        wb.close()
+            # 未读取到标题栏索引时退出
+            for key,item in column_config.items():
+                if item['idx']==-1:
+                    QMessageBox.critical(self, "错误", "数据文件中没有找到【{}】数据列！".format(key))
+                    return self.data
+                
+            for row in ws.iter_rows(min_row=2,max_col=max_column,values_only=True):
+                toolNo=str(row[column_config['toolNo']['idx']-1]).strip()
+                if toolNo:
+                    self.data.append(self._get_defect_data(row,column_config))
+        except Exception as e:
+            QMessageBox.critical(self, "错误", "读取整板孔数据文件出现错误！\n{}".format(e))
+        finally:
+            wb.close()
         return self.data
         
 
     def show_plot(self):
         self.refresh_scatter_plot()
-        self.refresh_bias_plot()
+        self.refresh_bias_plot(self.ui.biasType.currentText())
         self.refresh_defect_plot()
         self.ui.plot.autoRange()
 
@@ -281,6 +291,9 @@ class PlotWindow(QMainWindow):
         elif biasType=='背钻-通孔偏差':
             biasX=np.fromiter((val for point in self.data for val in (point.x,point.x+(point.measBdBiasX-point.measDrlBiasX)*scale)), dtype=float)
             biasY=np.fromiter((val for point in self.data for val in (point.y,point.y+(point.measBdBiasY-point.measDrlBiasY)*scale)), dtype=float)
+        else:
+            QMessageBox.critical(self, "错误", "不支持的偏差线类型！")
+            return
         self.biasPlot.setData(biasX,biasY, connect='pairs')
         
         
