@@ -412,6 +412,8 @@ class PlotWindow(QMainWindow):
         for key,text in self.config['PlotConfig']['defects'].items():
             checkBox=getattr(self.ui,key)
             checkBox.setText(text)
+        tableModel=ToolOffsetTableModel([],self.toolTableHeaders)
+        self.ui.toolOffsetView.setModel(tableModel)
 
     def refresh_scatter_plot(self):
         data=PlotItemData(self.data,color=self.config['PlotConfig']['color']['Normal'],size=self.config['PlotConfig']['size']['Normal'])
