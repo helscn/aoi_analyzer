@@ -2,10 +2,12 @@
 # -*- coding: utf-8 -*-
 
 from ui.PlotWindow_ui import Ui_MainWindow
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QFileDialog, QHeaderView,QTableWidgetItem
+from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox, QFileDialog, QHeaderView
+from PySide6.QtCore import Qt, QAbstractTableModel, QModelIndex
 import pyqtgraph as pg
 import numpy as np
 import openpyxl
+import math
 import os
 from dataclasses import dataclass
 
@@ -17,9 +19,11 @@ class PlotWindow(QMainWindow):
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self)
         self.setWindowTitle("背钻AOI数据分析")
-        self.ui.plot.setAspectLocked(ratio=1)
         self.data=[]
         self.defects={}
+
+        # 设置图表显示对象
+        self.ui.plot.setAspectLocked(ratio=1)
         self.scatterPlot=pg.ScatterPlotItem(pen=pg.mkPen(None))
         self.biasPlot=pg.PlotDataItem(pen=pg.mkPen('#FFFFFF88', width=2))
         self.defectPlot=pg.ScatterPlotItem(pen=pg.mkPen(None))
@@ -28,12 +32,17 @@ class PlotWindow(QMainWindow):
         self.ui.plot.addItem(self.biasPlot)
         self.ui.plot.addItem(self.defectPlot)
         self.ui.plot.addItem(self.activeToolPlot)
-
-        # 设置图层显示顺序
+        # 设置图表图层显示顺序
         self.scatterPlot.setZValue(1)
         self.biasPlot.setZValue(2)
         self.activeToolPlot.setZValue(3)
         self.defectPlot.setZValue(4)
+
+        # 设置表格表头
+        self.toolTableHeaders=['刀号','钻深','偏孔数','整体偏移']
+        tableModel=ToolOffsetTableModel([],self.toolTableHeaders)
+        self.ui.toolOffsetView.setModel(tableModel)
+        self.ui.toolOffsetView.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
 
         self.init_signal()
 
@@ -94,8 +103,7 @@ class PlotWindow(QMainWindow):
         self.scatterPlot.sigClicked.connect(self.on_point_clicked)
         self.defectPlot.sigClicked.connect(self.on_point_clicked)
         self.activeToolPlot.sigClicked.connect(self.on_point_clicked)
-
-
+        self.ui.toolOffsetView.doubleClicked.connect(self.on_table_double_clicked)
 
     def open_file(self):
         defect_file_path, _ = QFileDialog.getOpenFileName(self, "打开文件", "", "Excel Files (缺陷数据*.xlsx)")
@@ -109,7 +117,7 @@ class PlotWindow(QMainWindow):
                 return
             self.load_defect_file(defect_file_path)            
             self.show_plot()
-
+            self.ui.statusbar.showMessage("已导入扫描数据：{}".format(defect_file_path))
 
     def on_point_clicked(self, plot, points):
         if points.any():
@@ -122,12 +130,14 @@ class PlotWindow(QMainWindow):
             self.ui.specBdSize.setText("{:.3f}".format(point.specBdSize))
             self.ui.measDrlSize.setText("{:.3f}".format(point.measDrlSize))
             self.ui.measBdSize.setText("{:.3f}".format(point.measBdSize))
-            self.ui.measBias.setText("{:.3f}".format(point.measBias))
-            self.ui.measMinRing.setText("{:.3f}".format(point.measMinRing))
-            self.ui.measDrlBiasX.setText("{:.3f}".format(point.measDrlBiasX))
-            self.ui.measDrlBiasY.setText("{:.3f}".format(point.measDrlBiasY))
-            self.ui.measBdBiasX.setText("{:.3f}".format(point.measBdBiasX))
-            self.ui.measBdBiasY.setText("{:.3f}".format(point.measBdBiasY))
+            self.ui.measBias.setText("{:.3f} mil".format(point.measBias))
+            self.ui.measMinRing.setText("{:.3f} mil".format(point.measMinRing))
+            self.ui.measDrlBiasX.setText("{:.3f} mil".format(point.measDrlBiasX))
+            self.ui.measDrlBiasY.setText("{:.3f} mil".format(point.measDrlBiasY))
+            self.ui.measBdBiasX.setText("{:.3f} mil".format(point.measBdBiasX))
+            self.ui.measBdBiasY.setText("{:.3f} mil".format(point.measBdBiasY))
+            self.ui.measBdDrlBiasX.setText("{:.3f} mil".format(point.measBdBiasX-point.measDrlBiasX))
+            self.ui.measBdDrlBiasY.setText("{:.3f} mil".format(point.measBdBiasY-point.measDrlBiasY))
             self.ui.defectType.setText(point.defectType)
             toolNo=point.toolNo
             currentToolPoints=[]
@@ -136,6 +146,18 @@ class PlotWindow(QMainWindow):
                     currentToolPoints.append(point)
             data=PlotItemData(currentToolPoints,color=self.config['PlotConfig']['color']['Active'],size=self.config['PlotConfig']['size']['Active'])
             self.activeToolPlot.setData(data)
+
+    def on_table_double_clicked(self,index):
+        row = index.row()
+        model = self.ui.toolOffsetView.model()
+        tool_col_indexl=model.index(row, 0)
+        toolNo=model.data(tool_col_indexl, Qt.DisplayRole)
+        currentToolPoints=[]
+        for point in self.data:
+            if point.toolNo==toolNo:
+                currentToolPoints.append(point)
+        data=PlotItemData(currentToolPoints,color=self.config['PlotConfig']['color']['Active'],size=self.config['PlotConfig']['size']['Active'])
+        self.activeToolPlot.setData(data)
 
     def _get_defect_data(self, row, column_config):
         # 根据行数据获取DefectData对象
@@ -218,8 +240,6 @@ class PlotWindow(QMainWindow):
                         self.defects[key].append(point)
                         break
         return self.defects
-
-
     def load_total_hole_file(self,file_path):
         # 读取整板孔数据
         column_config = self.config['AllHolesFileFormat'].copy()
@@ -255,12 +275,143 @@ class PlotWindow(QMainWindow):
             wb.close()
         return self.data
         
+    def refrest_bias_stat(self):
+        # 分析偏孔类型及偏移量
+        stat={
+            'statDrlOffset':0,
+            'statBdOffset':0,
+            'statOffsetX':0.0,
+            'statOffsetY':0.0,
+            'statScaleX':0.0,
+            'statScaleY':0.0
+        }
+        if ('defectHoleOffset' not in self.defects) or len(self.data)==0:
+            return stat
+        
+        # 计算钻孔导致的偏心以及背钻导致的偏心数量
+        for point in self.defects['defectHoleOffset']:
+            biasDrl=math.sqrt(point.measDrlBiasX**2+point.measDrlBiasY**2)
+            biasBd=math.sqrt(point.measBdBiasX**2+point.measBdBiasY**2)
+            if biasDrl>biasBd:
+                stat['statDrlOffset']+=1
+            elif biasDrl<biasBd:
+                stat['statBdOffset']+=1
+
+        # 计算偏移量的线性拟合方程系数获取斜率及截距
+        X=[]
+        Y=[]
+        BiasX=[]
+        BiasY=[]
+        minX=None
+        maxX=None
+        minY=None
+        maxY=None
+        Tools=[]
+        ToolDepth={}
+        ToolBiasX={}
+        ToolBiasY={}
+        ToolOffsetCount={}
+        ToolCount={}
+        for point in self.data:
+            if point.toolDepth>0 and (not point.defectType.startswith('漏')):
+                toolNo=point.toolNo
+                X.append(point.x)
+                Y.append(point.y)
+                measBiasX=point.measBdBiasX-point.measDrlBiasX
+                measBiasY=point.measBdBiasY-point.measDrlBiasY
+                BiasX.append(measBiasX)
+                BiasY.append(measBiasY)
+                if toolNo not in Tools:
+                    Tools.append(toolNo)
+                    ToolDepth[toolNo]=point.toolDepth
+                    ToolBiasX[toolNo]=measBiasX
+                    ToolBiasY[toolNo]=measBiasY
+                    ToolCount[toolNo]=1
+                    ToolOffsetCount[toolNo]=0
+                else:
+                    ToolBiasX[toolNo]+=measBiasX
+                    ToolBiasY[toolNo]+=measBiasY
+                    ToolCount[toolNo]+=1
+                if point.defectType.startswith('偏'):
+                    ToolOffsetCount[toolNo]+=1
+            if minX is None or point.x<minX:
+                minX=point.x
+            if maxX is None or point.x>maxX:
+                maxX=point.x
+            if minY is None or point.y<minY:
+                minY=point.y
+            if maxY is None or point.y>maxY:
+                maxY=point.y
+
+        # 根据偏差量进行线性方程拟合
+        coeffX = np.polyfit(X,BiasX,1)
+        coeffY = np.polyfit(Y,BiasY,1)
+        stat['statScaleX']=coeffX[0]*0.0254*1000
+        stat['statScaleY']=coeffY[0]*0.0254*1000
+        stat['statOffsetX']=(minX+maxX)/2*coeffX[0]+coeffX[1]
+        stat['statOffsetY']=(minY+maxY)/2*coeffY[0]+coeffY[1]
+        self.ui.statDrlOffset.setText(str(stat['statDrlOffset']))
+        self.ui.statBdOffset.setText(str(stat['statBdOffset']))
+        self.ui.statOffsetX.setText("{:.3f} mil".format(stat['statOffsetX']))
+        self.ui.statOffsetY.setText("{:.3f} mil".format(stat['statOffsetY']))
+        self.ui.statScaleX.setText("{:.3f} ‰".format(stat['statScaleX']))
+        self.ui.statScaleY.setText("{:.3f} ‰".format(stat['statScaleY']))
+
+        # 分别统计每把刀的偏差量
+        toolsBiasStat=[]
+        for toolNo in Tools:
+            toolBiasX=ToolBiasX[toolNo]/ToolCount[toolNo]
+            toolBiasY=ToolBiasY[toolNo]/ToolCount[toolNo]
+            toolsBiasStat.append([
+                toolNo,
+                "{:.3f}".format(ToolDepth[toolNo]),
+                "{} / {}".format(ToolOffsetCount[toolNo],ToolCount[toolNo]),
+                "{:.3f} mil".format(math.sqrt(toolBiasX**2+toolBiasY**2))
+            ])
+
+        toolTableModel=ToolOffsetTableModel(toolsBiasStat,self.toolTableHeaders)
+        self.ui.toolOffsetView.setModel(toolTableModel)
+
 
     def show_plot(self):
+        self.clear_plot()
         self.refresh_scatter_plot()
         self.refresh_bias_plot(self.ui.biasType.currentText())
         self.refresh_defect_plot()
         self.ui.plot.autoRange()
+        self.refrest_bias_stat()
+
+    def clear_plot(self):
+        self.scatterPlot.clear()
+        self.biasPlot.clear()
+        self.activeToolPlot.clear()
+        self.defectPlot.clear()
+        self.ui.statDrlOffset.setText('')
+        self.ui.statBdOffset.setText('')
+        self.ui.statOffsetX.setText('')
+        self.ui.statOffsetY.setText('')
+        self.ui.statScaleX.setText('')
+        self.ui.statScaleY.setText('')
+        self.ui.toolNo.setText('')
+        self.ui.toolDepth.setText('')
+        self.ui.drlPosX.setText('')
+        self.ui.drlPosY.setText('')
+        self.ui.specDrlSize.setText('')
+        self.ui.specBdSize.setText('')
+        self.ui.measDrlSize.setText('')
+        self.ui.measBdSize.setText('')
+        self.ui.measBias.setText('')
+        self.ui.measMinRing.setText('')
+        self.ui.measDrlBiasX.setText('')
+        self.ui.measDrlBiasY.setText('')
+        self.ui.measBdBiasX.setText('')
+        self.ui.measBdBiasY.setText('')
+        self.ui.measBdDrlBiasX.setText('')
+        self.ui.measBdDrlBiasY.setText('')
+        self.ui.defectType.setText('')
+        for key,text in self.config['PlotConfig']['defects'].items():
+            checkBox=getattr(self.ui,key)
+            checkBox.setText(text)
 
     def refresh_scatter_plot(self):
         data=PlotItemData(self.data,color=self.config['PlotConfig']['color']['Normal'],size=self.config['PlotConfig']['size']['Normal'])
@@ -295,11 +446,42 @@ class PlotWindow(QMainWindow):
             QMessageBox.critical(self, "错误", "不支持的偏差线类型！")
             return
         self.biasPlot.setData(biasX,biasY, connect='pairs')
+
+
         
-        
+class ToolOffsetTableModel(QAbstractTableModel):
+    def __init__(self, data, headers):
+        super().__init__()
+        self._data=data
+        self._headers=headers
+    def rowCount(self, parent=QModelIndex()):
+        return len(self._data)
+
+    def columnCount(self, parent=QModelIndex()):
+        return len(self._headers)
+
+    def data(self, index, role=Qt.DisplayRole):
+        if role == Qt.DisplayRole:
+            row = index.row()
+            col = index.column()
+            if 0 <= row < len(self._data) and 0 <= col < len(self._data[row]):
+                return self._data[row][col]
+        elif role == Qt.TextAlignmentRole:
+            return Qt.AlignCenter
+        return None
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        if role == Qt.DisplayRole:
+            if orientation == Qt.Horizontal:
+                if 0 <= section < len(self._headers):
+                    return self._headers[section]
+            else:  # 垂直表头，显示行号
+                return str(section + 1)
+        return None
 
 @dataclass
 class DefectData:
+    # 保存背钻AOI扫描的每个点数据
     x: float
     y: float
     toolNo: str = ''
