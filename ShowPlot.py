@@ -28,10 +28,17 @@ class PlotWindow(QMainWindow):
         self.biasPlot=pg.PlotDataItem(pen=pg.mkPen('#FFFFFF88', width=2))
         self.defectPlot=pg.ScatterPlotItem(pen=pg.mkPen(None))
         self.activeToolPlot=pg.ScatterPlotItem(pen=pg.mkPen(None))
+        self.vLine = pg.InfiniteLine(angle=90, movable=False, pen=pg.mkPen('#FF000099'))
+        self.hLine = pg.InfiniteLine(angle=0, movable=False, pen=pg.mkPen('#FF000099'))
         self.ui.plot.addItem(self.scatterPlot)
         self.ui.plot.addItem(self.biasPlot)
         self.ui.plot.addItem(self.defectPlot)
         self.ui.plot.addItem(self.activeToolPlot)
+        self.ui.plot.addItem(self.vLine, ignoreBounds=True)
+        self.ui.plot.addItem(self.hLine, ignoreBounds=True)
+        self.vLine.hide()
+        self.hLine.hide()
+
         # 设置图表图层显示顺序
         self.scatterPlot.setZValue(1)
         self.biasPlot.setZValue(2)
@@ -139,6 +146,11 @@ class PlotWindow(QMainWindow):
             self.ui.measBdDrlBiasX.setText("{:.3f} mil".format(point.measBdBiasX-point.measDrlBiasX))
             self.ui.measBdDrlBiasY.setText("{:.3f} mil".format(point.measBdBiasY-point.measDrlBiasY))
             self.ui.defectType.setText(point.defectType)
+            self.vLine.setPos(point.x)
+            self.hLine.setPos(point.y)
+            self.vLine.show()
+            self.hLine.show()
+
             toolNo=point.toolNo
             currentToolPoints=[]
             for point in self.data:
@@ -382,6 +394,8 @@ class PlotWindow(QMainWindow):
         self.refrest_bias_stat()
 
     def clear_plot(self):
+        self.vLine.hide()
+        self.hLine.hide()
         self.scatterPlot.clear()
         self.biasPlot.clear()
         self.activeToolPlot.clear()
